@@ -1,0 +1,68 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User profile and role info",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin"] },
+        "credits": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "VideoProject": {
+      "title": "Video Project",
+      "description": "AR Video Maker project including script, scenes, characters, and export state",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "title": { "type": "string", "maxLength": 200 },
+        "format": { "type": "string", "enum": ["shorts_9_16", "long_16_9", "cartoon_2d", "cartoon_3d", "ar_live"] },
+        "script": { "type": "string" },
+        "language": { "type": "string", "enum": ["en", "hi"] },
+        "voice": { "type": "string" },
+        "bgm": { "type": "string" },
+        "scenes": { "type": "string" },
+        "status": { "type": "string", "enum": ["draft", "rendering", "completed", "failed"] },
+        "videoUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "title", "format", "script", "language", "status"]
+    },
+    "Character": {
+      "title": "AR Character",
+      "description": "Custom character with consistency prompts and reference image",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "style": { "type": "string", "enum": ["2d_cartoon", "3d_pixar", "anime", "cyberpunk_ar", "photoreal"] },
+        "prompt": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "name", "style", "prompt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/projects/{projectId}": {
+      "schema": "VideoProject",
+      "description": "Video projects"
+    },
+    "/characters/{characterId}": {
+      "schema": "Character",
+      "description": "User AR characters"
+    }
+  }
+}

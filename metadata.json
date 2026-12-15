@@ -1,0 +1,8 @@
+{
+  "name": "AR Video Maker",
+  "description": "Full-stack AI-powered AR Video Maker with Script-to-Video, YouTube Shorts (9:16), Long Videos (16:9), 2D/3D Cartoon Story Maker, Character Creator & Consistency, Hindi/English TTS, Subtitles, Scene Editor, Background Music, and Real MP4 Export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
