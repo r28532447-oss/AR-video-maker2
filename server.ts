@@ -2,6 +2,8 @@ import express from "express";
 import { GoogleGenAI, Type } from "@google/genai";
 import dotenv from "dotenv";
 import { createServer as createViteServer } from "vite";
+import path from "path";
+import fs from "fs";
 
 dotenv.config();
 
@@ -176,22 +178,29 @@ app.post("/api/ai/tts", async (req, res) => {
   }
 });
 
-// Export default for Vercel serverless functions
-export default app;
+// Serve static frontend in production / Cloud Run
+const distDir = path.resolve(__dirname, "dist");
+if (fs.existsSync(distDir)) {
+  app.use(express.static(distDir));
+  app.get("*", (req, res) => {
+    res.sendFile(path.join(distDir, "index.html"));
+  });
+}
 
-// If running locally, start Vite dev server / express listener
-if (process.env.NODE_ENV !== 'production' && !process.env.VERCEL) {
-  async function startLocal() {
+// Start server for Cloud Run & local preview
+async function startServer() {
+  if (process.env.NODE_ENV !== 'production' && !process.env.PORT) {
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",
     });
     app.use(vite.middlewares);
-
-    const PORT = process.env.PORT || 3000;
-    app.listen(PORT, () => {
-      console.log(`AR Video Maker server running on http://localhost:${PORT}`);
-    });
   }
-  startLocal();
+
+  const PORT = process.env.PORT || 3000;
+  app.listen(Number(PORT), "0.0.0.0", () => {
+    console.log(`AR Video Maker server running on port ${PORT}`);
+  });
 }
+
+startServer();
