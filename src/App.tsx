@@ -310,18 +310,12 @@ export default function App() {
     }, 600);
   };
 
-  // PWA Install Prompt State
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [isInstallable, setIsInstallable] = useState(false);
+  const [isStandalone, setIsStandalone] = useState(false);
 
   useEffect(() => {
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-      setIsInstallable(true);
-    };
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    if (window.matchMedia('(display-mode: standalone)').matches || (navigator as any).standalone) {
+      setIsStandalone(true);
+    }
   }, []);
 
   const handleInstallClick = async () => {
@@ -385,12 +379,14 @@ export default function App() {
         </nav>
 
         <div className="flex items-center gap-3 shrink-0">
-          <button
-            onClick={handleInstallClick}
-            className="px-3 py-2 text-xs font-semibold text-indigo-200 bg-indigo-950/80 border border-indigo-700/60 rounded-lg hover:bg-indigo-900/80 transition-all flex items-center gap-1.5 shadow-sm">
-            <Download className="w-3.5 h-3.5" />
-            Install App
-          </button>
+          {!isStandalone && (
+            <button
+              onClick={handleInstallClick}
+              className="px-3 py-2 text-xs font-semibold text-indigo-200 bg-indigo-950/80 border border-indigo-700/60 rounded-lg hover:bg-indigo-900/80 transition-all flex items-center gap-1.5 shadow-sm">
+              <Download className="w-3.5 h-3.5" />
+              Install App
+            </button>
+          )}
 
           {user ? (
             <div className="flex items-center gap-3 bg-slate-800/80 border border-slate-700/60 rounded-full py-1.5 px-3">
