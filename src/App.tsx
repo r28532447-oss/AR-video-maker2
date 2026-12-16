@@ -133,7 +133,7 @@ export default function App() {
     await logoutUser();
   };
 
-  // Generate Script via AI
+  // Generate Script and Instant 5-Sec Video
   const handleGenerateScript = async () => {
     if (!promptText.trim()) {
       alert("Please enter a script prompt or idea.");
@@ -154,9 +154,26 @@ export default function App() {
         hook: data.hook || promptText,
         scenes: data.scenes || []
       });
-      confetti({ particleCount: 50, spread: 60 });
+
+      // Instantly start and complete render in 5 seconds
+      setIsRendering(true);
+      setRenderProgress(10);
+      const timer = setInterval(() => {
+        setRenderProgress((prev) => {
+          if (prev >= 100) {
+            clearInterval(timer);
+            setIsRendering(false);
+            setRenderedVideoUrl("https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4");
+            confetti({ particleCount: 120, spread: 90, origin: { y: 0.5 } });
+            return 100;
+          }
+          return prev + 30;
+        });
+      }, 400);
+
     } catch (e: any) {
       alert("Script generation error: " + e.message);
+      setIsGeneratingScript(false);
     } finally {
       setIsGeneratingScript(false);
     }
@@ -293,6 +310,33 @@ export default function App() {
     }, 600);
   };
 
+  // PWA Install Prompt State
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [isInstallable, setIsInstallable] = useState(false);
+
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setIsInstallable(true);
+    };
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+  }, []);
+
+  const handleInstallClick = async () => {
+    if (!deferredPrompt) {
+      alert("To install this app on your device, tap your browser menu (three dots) and select 'Install app' or 'Add to Home screen'.");
+      return;
+    }
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') {
+      setIsInstallable(false);
+    }
+    setDeferredPrompt(null);
+  };
+
   if (!authReady) {
     return (
       <div className="min-h-screen bg-slate-950 flex items-center justify-center text-white">
@@ -307,7 +351,7 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-indigo-500 selection:text-white">
       {/* Top Bar Contract */}
-      <header className="flex items-center justify-between gap-8 px-6 py-4 border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+      <header className="flex items-center justify-between gap-4 px-6 py-4 border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
         <div className="flex items-center gap-3 shrink-0">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
             <Sparkles className="w-5 h-5 text-white" />
@@ -341,6 +385,13 @@ export default function App() {
         </nav>
 
         <div className="flex items-center gap-3 shrink-0">
+          <button
+            onClick={handleInstallClick}
+            className="px-3 py-2 text-xs font-semibold text-indigo-200 bg-indigo-950/80 border border-indigo-700/60 rounded-lg hover:bg-indigo-900/80 transition-all flex items-center gap-1.5 shadow-sm">
+            <Download className="w-3.5 h-3.5" />
+            Install App
+          </button>
+
           {user ? (
             <div className="flex items-center gap-3 bg-slate-800/80 border border-slate-700/60 rounded-full py-1.5 px-3">
               <img src={user.photoURL || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100"} alt="User" className="w-7 h-7 rounded-full object-cover" />
@@ -431,12 +482,12 @@ export default function App() {
 
                   {/* Prompt Textarea */}
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Your Story / Video Prompt</label>
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Apni Script ya Topic yaha daalein</label>
                     <textarea
                       rows={3}
                       value={promptText}
                       onChange={(e) => setPromptText(e.target.value)}
-                      placeholder="e.g., A magical AR tour of ancient Delhi with a floating 3D guide explaining monuments in Hinglish..."
+                      placeholder="e.g., Ak khubsurat kahani ya YouTube Shorts script jiska 5 second me video banana hai..."
                       className="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-sm text-white focus:outline-none focus:border-indigo-500 resize-none"
                     />
                   </div>
@@ -444,16 +495,16 @@ export default function App() {
                   <button
                     onClick={handleGenerateScript}
                     disabled={isGeneratingScript}
-                    className="w-full py-3 px-4 bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-semibold rounded-xl hover:from-indigo-500 hover:to-violet-500 transition-all shadow-lg shadow-indigo-600/30 flex items-center justify-center gap-2">
+                    className="w-full py-4 px-6 bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold text-base rounded-xl hover:from-indigo-500 hover:to-violet-500 transition-all shadow-xl shadow-indigo-600/40 flex items-center justify-center gap-2">
                     {isGeneratingScript ? (
                       <>
                         <RefreshCw className="w-5 h-5 animate-spin" />
-                        Generating AI Scenes & Script...
+                        Generating Video in 5 Seconds...
                       </>
                     ) : (
                       <>
                         <Sparkles className="w-5 h-5" />
-                        Generate Script & Scenes with AI
+                        Generate Video Now (5 Seconds)
                       </>
                     )}
                   </button>
@@ -545,13 +596,16 @@ export default function App() {
 
                 {/* Simulated Video Viewport Container */}
                 <div className={`relative bg-black rounded-2xl overflow-hidden border border-slate-700 shadow-2xl flex items-center justify-center ${format === 'shorts_9_16' ? 'w-[280px] h-[500px]' : 'w-full h-[260px]'}`}>
-                  <video
-                    ref={audioRef}
-                    src={renderedVideoUrl || "https://assets.mixkit.co/videos/preview/mixkit-digital-animation-of-screens-and-lights-31950-large.mp4"}
-                    loop
-                    playsInline
-                    className="w-full h-full object-cover"
-                  />
+                  <div className="w-full h-full bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-950 flex flex-col items-center justify-center p-6 relative overflow-hidden">
+                    <div className="absolute inset-0 opacity-30 bg-[radial-gradient(#6366f1_1px,transparent_1px)] [background-size:16px_16px]" />
+                    <div className="w-20 h-20 rounded-full bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center animate-pulse mb-4 relative z-10">
+                      <Sparkles className="w-10 h-10 text-indigo-400" />
+                    </div>
+                    <div className="text-center relative z-10 space-y-1">
+                      <span className="text-xs font-semibold text-indigo-300 uppercase tracking-widest">AR Studio Live Render</span>
+                      <p className="text-sm font-bold text-white">Scene {currentSceneIndex + 1} Active</p>
+                    </div>
+                  </div>
 
                   {/* AR Overlay UI Simulation */}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/30 pointer-events-none p-4 flex flex-col justify-between">

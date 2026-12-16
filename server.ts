@@ -36,6 +36,10 @@ async function startServer() {
         return res.status(400).json({ error: "Prompt is required" });
       }
 
+      if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY === "MY_GEMINI_API_KEY") {
+        return res.status(500).json({ error: "GEMINI_API_KEY is not configured in environment secrets." });
+      }
+
       const systemInstruction = `You are an expert AR Video Director and Screenwriter. Generate a structured video script with 3 to 6 distinct scenes for format "${format}" in language "${language === 'hi' ? 'Hindi (Hinglish/Devanagari)' : 'English'}".
 Return strict JSON matching the schema with title, hook, and scenes array. Each scene needs title, visualPrompt (detailed image prompt for AI generation), narration (spoken text in ${language}), and durationSeconds.`;
 
@@ -70,7 +74,17 @@ Return strict JSON matching the schema with title, hook, and scenes array. Each 
         }
       });
 
-      const result = JSON.parse(response.text || "{}");
+      const rawText = response.text || "{}";
+      let result;
+      try {
+        // Clean markdown backticks if any
+        const cleaned = rawText.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/, "").trim();
+        result = JSON.parse(cleaned);
+      } catch (parseErr) {
+        console.error("JSON parse error on raw text:", rawText);
+        return res.status(500).json({ error: "AI returned invalid JSON format. Please try again." });
+      }
+
       res.json(result);
     } catch (error: any) {
       console.error("Generate script error:", error);
@@ -102,7 +116,16 @@ Return strict JSON matching the schema with title, hook, and scenes array. Each 
         }
       });
 
-      res.json(JSON.parse(response.text || "{}"));
+      const rawText = response.text || "{}";
+      let result;
+      try {
+        const cleaned = rawText.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/\s*```$/, "").trim();
+        result = JSON.parse(cleaned);
+      } catch (parseErr) {
+        return res.status(500).json({ error: "AI returned invalid JSON format." });
+      }
+
+      res.json(result);
     } catch (error: any) {
       console.error("Character gen error:", error);
       res.status(500).json({ error: error.message || "Failed to generate character" });
