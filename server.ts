@@ -178,6 +178,12 @@ app.post("/api/ai/tts", async (req, res) => {
   }
 });
 
+import { fileURLToPath } from "url";
+import { dirname } from "path";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+
 // Serve static frontend in production / Cloud Run
 const distDir = path.resolve(__dirname, "dist");
 if (fs.existsSync(distDir)) {
